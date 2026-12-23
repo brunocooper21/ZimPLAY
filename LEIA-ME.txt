@@ -1,20 +1,43 @@
-ZimPLAY | 1.2.2 | Edição pública | Windows 10/11 x64
+ZimPLAY 1.3.3 • Prévia Windows x64
+=================================
 
-1. Extraia o ZIP, execute o instalador e abra o atalho ZimPLAY.
-   A edição é instalada separadamente da edição 1.1.
-2. Clique em Instalar dependências, caso ainda não estejam instaladas.
-   A primeira instalação precisa de internet. O Deno é opcional e recomendado
-   para vídeos públicos do YouTube que você tenha autorização para arquivar.
-3. Selecione o local do arquivo, cole a URL e clique em Gerar arquivo .zim.
-4. Abra o resultado no Kiwix. Não precisa de internet para a leitura do arquivo.
+Instale esta prévia ao lado da versão 1.2.2. Ela cria o atalho "ZimPLAY Prévia".
+As versões compartilham o ambiente Python; instalar dependências requer internet.
+A seleção do destino é separada da versão estável. Use o Kiwix para abrir o .zim.
 
-O instalador não inclui páginas, apresentações ou vídeos de sites. A edição
-captura apenas o que encontrar a partir do link escolhido. Formulários externos e quadros incompatíveis são omitidos de propósito.
-O arquivo tem um layout próprio; não reproduz scripts nem o estilo original dos sites.
-Alguns recursos podem ficar ausentes. Leia o relatório junto do ZIM. Se um
-vídeo não for obtido, o programa avisa em vez de apresentar um ZIM completo.
-Se repetir com a mesma URL e pasta, o programa reaproveita o progresso local.
-A desinstalação não remove os arquivos .zim, os relatórios nem as dependências.
+Leve: o modo conhecido da versão 1.2.2, sem navegador extra.
+Fiel ao original: escolha este modo e clique em Instalar dependências para instalar
+o conector Playwright. Use Edge ou Chrome instalado e atualizado. Modo em testes: o autor confirmou a geração no Windows e reprodução offline
+no Kiwix. Outros sites ainda precisam ser testados. Captura layout, estilos e recursos passivos e
+retira formulários, scripts ativos, quadros externos e links sem cópia offline.
+Não sai idêntico ao site; componentes interativos dependentes da rede não funcionam.
+Em Gerar prévia comparativa, os PNGs das primeiras duas páginas são salvos ao lado
+do .zim. Eles não viram as páginas do arquivo: o texto permanece pesquisável.
+Vídeos só entram quando puderem ser obtidos e verificados pelo motor. O modo Fiel
+não ignora vídeos ausentes para declarar sucesso.
 
-Use somente conteúdo público que você tenha autorização para arquivar.
-Não cole URLs com senha, token ou dados privados. URLs podem aparecer nos logs.
+Pasta local: escolha a pasta de origem e um destino fora da pasta de origem. Gera um .zim com um
+índice por subpasta. Inclui textos (TXT, Markdown como texto, CSV e afins), imagens,
+PDFs e vídeos WebM compatíveis sem reconversão. Outros vídeos são convertidos na
+resolução original com taxa de bits baseada na origem. Não altera a
+origem; atalhos, dispositivos, executáveis e formatos sem suporte não entram.
+Limites: 2.000 arquivos compatíveis, textos individuais até 4 MiB e espaço
+disponível. Para ver o que ficou de fora, consulte o relatório junto do ZIM.
+
+Cancelar interrompe a geração; não interrompe o instalador de dependências.
+Não apaga ZIMs concluídos. Os temporários ficam na pasta de trabalho para retomar
+a tarefa quando possível. Navegação, vídeos e arquivos grandes exigem espaço.
+Verificação interna do libzim. Se zimcheck estiver no PATH, seu teste de
+integridade também é executado antes de finalizar nos modos Fiel e Pasta.
+
+Use apenas sites e arquivos que você tem autorização para arquivar; não publique
+conteúdo de terceiros sem permissão. Projeto independente, download oficial grátis.
+Consulte LICENSE e AVISOS-TERCEIROS.txt.
+
+1.3.1: ajusta a altura do seletor em Pasta local e abre o destino real em Abrir local.
+
+1.3.2: somente Pasta local preserva a resolução dos vídeos. Nos modos de site, nada mudou. Vídeos locais reconvertidos podem ocupar mais espaço e demorar mais.
+
+1.3.3: Pasta local reaproveita WebM VP8/VP9 compatível e estima a taxa de bits
+da conversão pelo arquivo original, o que pode reduzir o espaço ocupado
+sem diminuir a resolução. O tamanho final varia. Fiel e Leve inalterados.

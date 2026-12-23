@@ -1,15 +1,15 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "ZimPLAY"
-OutFile "Instalar ZimPLAY 1.2.2 x64.exe"
-InstallDir "$LOCALAPPDATA\Programs\SiteParaZIMPublico"
+Name "ZimPLAY Prévia"
+OutFile "Instalar ZimPLAY 1.3.3 Previa x64.exe"
+InstallDir "$LOCALAPPDATA\Programs\SiteParaZIMPreview"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.2.2.0"
+VIProductVersion "1.3.3.0"
 VIAddVersionKey "ProductName" "ZimPLAY"
 VIAddVersionKey "FileDescription" "Instalador do ZimPLAY"
-VIAddVersionKey "FileVersion" "1.2.2"
+VIAddVersionKey "FileVersion" "1.3.3"
 VIAddVersionKey "LegalCopyright" "Distribuição de teste para uso autorizado"
 AllowSkipFiles off
 !define MUI_ICON "InternetOffline.ico"
@@ -52,34 +52,38 @@ Section "ZimPLAY"
   SetOutPath "$INSTDIR"
   File "SiteParaZIM.exe"
   File "motor.py"
+  File "fiel.py"
+  File "pasta.py"
   File "LEIA-ME.txt"
   File "LICENSE"
   File "AVISOS-TERCEIROS.txt"
   File "NSIS-COPYRIGHT.txt"
-  CreateDirectory "$SMPROGRAMS\ZimPLAY"
-  CreateShortcut "$SMPROGRAMS\ZimPLAY\ZimPLAY.lnk" "$INSTDIR\SiteParaZIM.exe"
-  CreateShortcut "$DESKTOP\ZimPLAY.lnk" "$INSTDIR\SiteParaZIM.exe"
+  CreateDirectory "$SMPROGRAMS\ZimPLAY Prévia"
+  CreateShortcut "$SMPROGRAMS\ZimPLAY Prévia\ZimPLAY Prévia.lnk" "$INSTDIR\SiteParaZIM.exe"
+  CreateShortcut "$DESKTOP\ZimPLAY Prévia.lnk" "$INSTDIR\SiteParaZIM.exe"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayName" "ZimPLAY"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayIcon" "$INSTDIR\SiteParaZIM.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayVersion" "1.2.2"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "InstallLocation" "$INSTDIR"
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "NoModify" 1
-  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "NoRepair" 1
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayName" "ZimPLAY Prévia"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayIcon" "$INSTDIR\SiteParaZIM.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayVersion" "1.3.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "InstallLocation" "$INSTDIR"
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "NoModify" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "NoRepair" 1
 SectionEnd
 Section "Uninstall"
   SetShellVarContext current
-  Delete "$DESKTOP\ZimPLAY.lnk"
-  Delete "$SMPROGRAMS\ZimPLAY\ZimPLAY.lnk"
-  RMDir "$SMPROGRAMS\ZimPLAY"
+  Delete "$DESKTOP\ZimPLAY Prévia.lnk"
+  Delete "$SMPROGRAMS\ZimPLAY Prévia\ZimPLAY Prévia.lnk"
+  RMDir "$SMPROGRAMS\ZimPLAY Prévia"
   Delete "$INSTDIR\SiteParaZIM.exe"
   Delete "$INSTDIR\motor.py"
+  Delete "$INSTDIR\fiel.py"
+  Delete "$INSTDIR\pasta.py"
   Delete "$INSTDIR\LEIA-ME.txt"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\AVISOS-TERCEIROS.txt"
   Delete "$INSTDIR\NSIS-COPYRIGHT.txt"
   Delete "$INSTDIR\Desinstalar.exe"
   RMDir "$INSTDIR"
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview"
 SectionEnd

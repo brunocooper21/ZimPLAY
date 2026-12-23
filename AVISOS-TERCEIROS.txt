@@ -20,3 +20,6 @@ yt-dlp — Unlicense para o código principal — https://github.com/yt-dlp/yt-d
 
 ZimPLAY é uma ferramenta independente. Não é um produto do Kiwix,
 do YouTube, nem dos responsáveis pelos sites arquivados.
+
+O modo Fiel usa opcionalmente Playwright, Apache-2.0 (instalado à parte): https://github.com/microsoft/playwright-python
+Chrome/Edge não são distribuídos. zimcheck, se já disponível no PATH, pertence ao openZIM (GPL-3.0): https://github.com/openzim/zim-tools

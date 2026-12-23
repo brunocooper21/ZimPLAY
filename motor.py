@@ -1,3 +1,4 @@
+import math
 
 import os,sys,re,json,shutil,subprocess,datetime,html,io,base64,hashlib,time,uuid
 from html import escape as esc
@@ -254,6 +255,60 @@ def convert(v,source,local):
     if vc2!='vp8' or ac2!='opus' or abs(d-d2)>max(1,d*.001):raise ValueError('Duração ou formato final divergente.')
     part.replace(ready)
     return ready
+def local_geometry(path):
+    proc=subprocess.run([FF,'-nostdin','-hide_banner','-protocol_whitelist','file,pipe','-i',str(path.resolve())],
+                        capture_output=True,timeout=45,creationflags=NO_WINDOW)
+    lines=proc.stderr.decode('utf8','replace').splitlines()
+    for i,line in enumerate(lines):
+        if 'Video:' not in line or 'attached pic' in line.lower():continue
+        match=re.search(r', ([1-9]\d*)x([1-9]\d*)(?=[ ,\[])',line)
+        if not match:continue
+        w,h=map(int,match.groups())
+        rotated=False
+        for detail in lines[i+1:]:
+            if 'Stream #' in detail:break
+            deg=re.search(r'rotation of (-?[0-9.]+) degrees',detail)
+            if deg and abs(float(deg[1])%180-90)<0.5:rotated=True
+        return (h,w) if rotated else (w,h)
+    raise ValueError('Não foi possível identificar a resolução do vídeo local.')
+
+def convert_local(key,original):
+    dimensions=local_geometry(original)
+    w,h=dimensions
+    vc,ac,d=probe(original)
+    if not vc or not math.isfinite(d) or d<=0:raise ValueError('Vídeo local indisponível ou incompleto.')
+    original_size=original.stat().st_size
+    if original.suffix.lower()=='.webm' and vc in ('vp8','vp9') and ac in ('','opus','vorbis'):
+        note(f'Pasta local: {w}×{h}, WebM original reaproveitado ({original_size/MiB:.2f} MiB).')
+        return original
+    ready=tmp/(key+'.taxa-original-v1.webm')
+    if ready.exists() and valid_local_conversion(ready,dimensions,d,bool(ac)):
+        return ready
+    # Base the budget on the entire source (including audio). Reserve 5% for
+    # container overhead and rate-control variation; do not pad quiet segments.
+    source_rate=round(original_size*8/d)
+    budget=int(source_rate*.95)
+    audio=max(6000,min(96000,budget//8)) if ac else 0
+    rate=max(4000,min(32000000,budget-audio))
+    space(int(d*(rate+audio)/8))
+    part=tmp/(key+'.convertendo-taxa-original-v1.webm')
+    cmd=[FF,'-nostdin','-loglevel','error','-xerror','-y','-threads','2','-protocol_whitelist','file,pipe','-i',str(original.resolve()),
+         '-map','0:V:0','-map','0:a:0?','-c:v','libvpx','-threads','2','-deadline','realtime','-cpu-used','8',
+         '-b:v',str(rate),'-maxrate',str(rate),'-bufsize',str(rate*2),'-crf','16','-pix_fmt','yuv420p']
+    if ac:cmd+=['-c:a','libopus','-b:a',str(audio)]
+    cmd+=['-cluster_time_limit','2000',str(part)]
+    note(f'Pasta local: {w}×{h}; origem {source_rate/1000:.0f} kb/s; meta de vídeo e áudio {(rate+audio)/1000:.0f} kb/s.')
+    run(cmd)
+    if not valid_local_conversion(part,dimensions,d,bool(ac)):
+        raise ValueError('Vídeo local: resolução, duração ou formato final não conferem.')
+    note(f'Pasta local: {original_size/MiB:.2f} MiB → {part.stat().st_size/MiB:.2f} MiB em WebM.')
+    part.replace(ready)
+    return ready
+
+def valid_local_conversion(path,dimensions,duration,has_audio):
+    vc,ac,actual=probe(path)
+    return vc=='vp8' and ac==('opus' if has_audio else '') and abs(duration-actual)<=max(1,duration*.001) and local_geometry(path)==dimensions
+
 def download(found):
     avail={}
     local=locate(found)
@@ -407,11 +462,21 @@ def assemble(pages,alias,found,warnings):
 
 OFFLINE_STYLE='<style>\n*{box-sizing:border-box}body{margin:0;color:#203b31;background:#f6f8f5;font:17px/1.65 system-ui,sans-serif}\na{color:#216444}a:focus-visible{outline:3px solid #da9600;outline-offset:3px}\n.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:14px 28px;background:#183e32;color:#fff}\n.top strong{margin-right:auto;font-size:21px}.top a{color:#fff}.top span{color:#c9e7d4;font-size:15px}\n.layout{display:grid;grid-template-columns:minmax(175px,240px) minmax(0,1fr);min-height:90vh}\n.side{padding:20px 16px;background:#eaf2eb}.side ul{list-style:none;padding:0;margin:14px 0}.side li{margin:5px 0}.side a{display:block;padding:5px 9px;text-decoration:none}.side a:hover,.side [aria-current]{background:#dceadd;border-radius:5px}\n.content{width:100%;max-width:1120px;margin:0 auto;padding:26px clamp(16px,3vw,45px);overflow-wrap:anywhere;background:#fff}\n.content h1,.content h2{line-height:1.25;color:#1b4833}.content img{max-width:100%;height:auto}\n.zim-video{width:100%;display:block;max-height:78vh;background:#10251b;margin:12px 0 24px}.scroll{overflow:auto}td,th{padding:7px;border:1px solid #ceddd0}\n.modules{margin-top:26px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}\n.cards a{display:flex;gap:14px;align-items:center;border:1px solid #ccddcf;padding:13px;border-radius:9px;text-decoration:none;font-weight:650}.cards span{padding:5px 10px;border-radius:6px;background:#e5f0e7}\n@media(max-width:680px){.layout{grid-template-columns:1fr}.side ul{display:flex;flex-wrap:wrap;gap:4px 9px}.top{padding:12px 16px}}\n</style>'
 
-def pack(start,entries,movies,warnings):
+def sibling_module(name):
+    # Windows launches Python in isolated mode (-I). Load only the sibling
+    # shipped with this installation, not a module from the site/payload.
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('zimplay_'+name, Path(__file__).resolve().with_name(name+'.py'))
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def pack(start,entries,movies,warnings,faithful=False,folder=False):
     for v,f in movies.items():entries[v+'.webm']=(v,'video/webm',f)
-    title=entries['index.html'][0][:85] or urlsplit(start).hostname
+    host='Pasta local' if folder else urlsplit(start).hostname
+    title=entries['index.html'][0][:85] or host
     stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:5]
-    target=DEST/(re.sub('[^a-zA-Z0-9.-]','_',urlsplit(start).hostname)[:55]+'_WebM'+('_parcial' if warnings else '')+'_'+stamp+'.zim')
+    target=DEST/((re.sub(r'[^\w.-]','_',title if folder else host)[:55] or 'Pasta')+('_Pasta' if folder else '_WebM')+('_parcial' if warnings else '')+'_'+stamp+'.zim')
     partial=tmp/'montagem.tmp'
     if partial.is_file():partial.unlink()
     size=sum(f.stat().st_size if isinstance(f,Path) else len(f) for _,_,f in entries.values())
@@ -419,7 +484,7 @@ def pack(start,entries,movies,warnings):
     note('Montando o ZIM e gerando índice de busca...')
     with Creator(partial).config_indexing(True,'por').config_nbworkers(2) as z:
         z.set_mainpath('index.html')
-        for k,val in dict(Name='site-'+digest(start),Title=title+' • Offline',Language='por',Description='Páginas para leitura offline',Date=datetime.date.today().isoformat(),Source=start,Creator=urlsplit(start).hostname,Publisher='Edição pessoal',Tags='_category:other;_ftindex:yes;_videos:'+('yes' if movies else 'no')).items():z.add_metadata(k,val)
+        for k,val in dict(Name='site-'+digest(start),Title=title+' • Offline',Language='por',Description='Páginas para leitura offline',Date=datetime.date.today().isoformat(),Source='Pasta local' if folder else start,Creator=host,Publisher='Edição pessoal',Tags='_category:other;_ftindex:yes;_videos:'+('yes' if movies else 'no')).items():z.add_metadata(k,val)
         z.add_illustration(ICON,48)
         for i,(name,(label,mime,data)) in enumerate(entries.items()):
             if i%15==0:progress('montagem',i,len(entries),f'Gravando item {i+1} de {len(entries)}')
@@ -445,22 +510,40 @@ def pack(start,entries,movies,warnings):
         note(f'Integridade confirmada. {len(refs)} vídeos nas páginas. Busca interna: '+('sim' if a.has_fulltext_index else 'não'))
     progress('verificacao',0,0,'Conferindo páginas, mídia e integridade')
     verify()
+    if faithful:
+        fiel=sibling_module('fiel')
+        fiel.verify_official(partial,sys.modules[__name__])
     partial.rename(target)
     return target.resolve()
 def main():
     import argparse
     global tmp, DEST
     parser=argparse.ArgumentParser()
-    parser.add_argument('--url',required=True)
+    source=parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--url')
+    source.add_argument('--source-folder',type=Path)
     parser.add_argument('--dest',required=True,type=Path)
+    parser.add_argument('--faithful',action='store_true')
+    parser.add_argument('--compare-preview',action='store_true')
+    parser.add_argument('--pages',type=int,default=50,choices=range(1,101),metavar='1-100')
+    parser.add_argument('--exemplo-sem-video',action='store_true',help=argparse.SUPPRESS)
+    parser.add_argument('--exemplo-pagina',action='append',default=[],help=argparse.SUPPRESS)
     args=parser.parse_args()
-    raw=args.url.strip()
-    if not raw:raise ValueError('Informe o endereço do site.')
-    start=normalize(raw if '://' in raw else 'https://'+raw)
-    if not start:raise ValueError('Informe uma URL HTTP ou HTTPS válida, sem usuário ou senha.')
+    if args.source_folder:
+        args.source_folder=args.source_folder.resolve(strict=True)
+        if not args.source_folder.is_dir():raise ValueError('Selecione uma pasta de origem existente.')
+        start=str(args.source_folder)
+        host='pasta'
+    else:
+        raw=args.url.strip()
+        if not raw:raise ValueError('Informe o endereço do site.')
+        start=normalize(raw if '://' in raw else 'https://'+raw)
+        if not start:raise ValueError('Informe uma URL HTTP ou HTTPS válida, sem usuário ou senha.')
+        host=re.sub('[^a-zA-Z0-9.-]','-',urlsplit(start).hostname)[:55]
     DEST=args.dest.resolve(strict=True)
     if not DEST.is_dir():raise ValueError('Selecione uma pasta existente.')
-    host=re.sub('[^a-zA-Z0-9.-]','-',urlsplit(start).hostname)[:55]
+    if args.source_folder and DEST.is_relative_to(args.source_folder):
+        raise ValueError('Escolha uma pasta de destino fora da pasta de origem, para não importar os próprios relatórios e temporários.')
     root=DEST/'.SiteParaZIM'
     root.mkdir(exist_ok=True)
     if root.resolve().parent!=DEST:raise ValueError('Pasta de trabalho redirecionada.')
@@ -477,9 +560,9 @@ def main():
             import fcntl
             try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             except OSError:raise ValueError('Este site já está sendo processado nesta pasta.')
-        return generate(start,host,work)
+        return generate(start,host,work,args)
 
-def generate(start,host,work):
+def generate(start,host,work,args):
     global tmp
     os.chdir(work)
     Path('videos').mkdir(exist_ok=True)
@@ -494,20 +577,40 @@ def generate(start,host,work):
     startlog()
     space()
     progress('site',0,0,'Lendo páginas e localizando vídeos')
-    pages,alias,found,warnings=crawl(start)
-    direct(pages,found)
-    order,_,page_order=navigation_order(pages,alias)
-    found=dict(sorted(found.items(),key=lambda item:min((page_order.get(p,len(order)) for p in item[1]['paginas']),default=len(order))))
+    clips={}
+    if args.source_folder:
+        entries,movies,warnings=sibling_module('pasta').collect(args.source_folder,sys.modules[__name__])
+        for w in warnings:note('Aviso: '+w)
+        dest=pack(start,entries,movies,warnings,faithful=True,folder=True)
+        return finish(dest,warnings,marker,work)
+    if args.faithful:
+        fiel=sibling_module('fiel')
+        seeds=tuple(normalize(u,start) for u in args.exemplo_pagina)
+        entries,found,warnings,clips=fiel.collect(start,tmp,sys.modules[__name__],args.pages,
+             compare=args.compare_preview,demo=args.exemplo_sem_video,seeds=seeds)
+        note(f'{sum(k.endswith(".html") for k in entries)-1} páginas em modo Fiel e {len(found)} vídeos para empacotar.')
+    else:
+        pages,alias,found,warnings=crawl(start)
+        direct(pages,found)
+        order,_,page_order=navigation_order(pages,alias)
+        found=dict(sorted(found.items(),key=lambda item:min((page_order.get(p,len(order)) for p in item[1]['paginas']),default=len(order))))
+        note(f'{len(pages)} páginas e {len(found)} vídeos detectados.')
+        progress('recursos',0,0,'Preparando recursos para uso offline')
+        entries=assemble(pages,alias,found,warnings)
     Path('links.txt').write_text(''.join(meta.get('url',link(v))+'\n' for v,meta in found.items()),encoding='utf8')
     Path('mapa.json').write_text(json.dumps(found,ensure_ascii=False,indent=2),encoding='utf8')
-    note(f'{len(pages)} páginas e {len(found)} vídeos detectados.')
-    progress('recursos',0,0,'Preparando recursos para uso offline')
-    entries=assemble(pages,alias,found,warnings)
     for w in warnings:note('Aviso: '+w)
     progress('media',0,len(found),'Baixando e convertendo os vídeos disponíveis')
     movies=download(found)
     progress('montagem',0,0,'Montando o ZIM e gerando o índice')
-    dest=pack(start,entries,movies,warnings)
+    dest=pack(start,entries,movies,warnings,faithful=args.faithful)
+    if clips:
+        progress('verificacao',0,0,'Preparando imagens de comparação do ZIM')
+        try:fiel.compare(dest,clips,sys.modules[__name__])
+        except Exception as e:note('ZIM preservado. Não foi possível salvar toda a prévia: '+str(e).splitlines()[0])
+    return finish(dest,warnings,marker,work)
+
+def finish(dest,warnings,marker,work):
     note('ZIM parcial. Confira os avisos no relatório.' if warnings else 'ZIM gerado e verificado.')
     try:
         shutil.copyfile(LOG,dest.with_suffix('.txt'))
