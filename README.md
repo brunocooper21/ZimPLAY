@@ -1,10 +1,10 @@
 # Site para ZIM
 
-Aplicativo Windows para criar arquivos ZIM e ler páginas offline no Kiwix. Esta edição não distribui conteúdo de sites. Use URLs públicas cujo conteúdo você tenha autorização para arquivar.
+**Projeto gratuito.** Aplicativo Windows para criar arquivos ZIM e ler páginas offline no Kiwix. Esta edição não distribui conteúdo de sites. Use URLs públicas cujo conteúdo você tenha autorização para arquivar.
 
 ## Usar
 
-1. Extraia o ZIP da versão e execute o instalador x64.
+1. Baixe gratuitamente o instalador oficial na página [Releases](https://github.com/brunocooper21/site-para-zim/releases). Extraia o ZIP e execute o instalador x64.
 2. Abra o atalho **Site para ZIM Público**. Na primeira execução, clique em **Instalar dependências**.
 3. Escolha o destino, cole a URL e clique em **Gerar arquivo .zim**.
 4. Abra o ZIM no Kiwix. Leia o TXT de diagnóstico se o resultado estiver parcial.
@@ -25,6 +25,10 @@ Use o parâmetro `-Makensis 'C:\caminho\makensis.exe'` se necessário. O resulta
 
 `teste.py` gera uma página local fictícia e um vídeo de teste. Valida o índice do ZIM, a mídia offline, o aviso de arquivos ausentes e a rejeição de entradas inválidas. Para executar o teste, use Python 3.11+ com as dependências declaradas e FFmpeg no PATH. O teste não usa páginas de terceiros.
 
-## Avisos
+## Licença e distribuição
 
-Veja `AVISOS-TERCEIROS.txt` e `NSIS-COPYRIGHT.txt`. Estes avisos não são licença do código do aplicativo.
+O código próprio do Site para ZIM é licenciado sob a [GNU General Public License, versão 3 ou posterior](LICENSE) (`GPL-3.0-or-later`).
+
+O download oficial é gratuito. É permitido redistribuir cópias e cobrar por elas, desde que sejam cumpridos os termos da GPL, incluindo preservar os avisos e disponibilizar o código-fonte correspondente na forma que a licença exige. Não é preciso comprar o programa para obtê-lo pelo canal oficial.
+
+A licença do programa não concede direitos sobre conteúdo arquivado de terceiros. Os componentes de terceiros mantêm as suas próprias licenças; veja [AVISOS-TERCEIROS.txt](AVISOS-TERCEIROS.txt) e [NSIS-COPYRIGHT.txt](NSIS-COPYRIGHT.txt).
