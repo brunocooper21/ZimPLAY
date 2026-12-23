@@ -1,5 +1,10 @@
 # ZimPLAY
 
+> [!IMPORTANT]
+> **Aviso sobre a versão de teste 1.2.1:** a geração do ZIM no Windows e a reprodução de vídeo sem internet no Kiwix foram confirmadas no teste do Sisteminha. O visual é simplificado, e o menu pode aparecer duplicado ou fora da ordem original em alguns sites.
+>
+> A prévia com menu único e índice na ordem do site ainda não faz parte desta versão.
+
 **Projeto gratuito.** ZimPLAY é o novo nome do Site para ZIM. Aplicativo Windows para criar arquivos ZIM e ler páginas offline no Kiwix. Esta edição não distribui conteúdo de sites. Use URLs públicas cujo conteúdo você tenha autorização para arquivar.
 
 ## Usar
