@@ -1,15 +1,15 @@
 # ZimPLAY
 
-> [!IMPORTANT]
-> **Aviso sobre a versão de teste 1.2.1:** a geração do ZIM no Windows e a reprodução de vídeo sem internet no Kiwix foram confirmadas no teste do Sisteminha. O visual é simplificado, e o menu pode aparecer duplicado ou fora da ordem original em alguns sites.
->
-> A prévia com menu único e índice na ordem do site ainda não faz parte desta versão.
+**Projeto gratuito.** Aplicativo Windows para criar arquivos ZIM e ler páginas offline no Kiwix. Esta edição não distribui conteúdo de sites. Use URLs públicas cujo conteúdo você tenha autorização para arquivar.
 
-**Projeto gratuito.** ZimPLAY é o novo nome do Site para ZIM. Aplicativo Windows para criar arquivos ZIM e ler páginas offline no Kiwix. Esta edição não distribui conteúdo de sites. Use URLs públicas cujo conteúdo você tenha autorização para arquivar.
+> [!NOTE]
+> **Versão de teste 1.2.2:** a leitura começa na página escolhida e usa um único menu. O índice segue a lista de módulos da página original quando reconhecida. Formulários e quadros externos não compatíveis são omitidos, sem deixar quadrados vazios. A aparência é própria para leitura offline, não uma cópia visual idêntica.
+>
+> O teste real do Windows/Kiwix na 1.2.1 confirmou a geração e reprodução offline, mas a organização do layout precisava de ajustes. A 1.2.2 deve ser conferida no Windows.
 
 ## Usar
 
-1. Baixe gratuitamente o instalador oficial na página [Releases](https://github.com/brunocooper21/zimplay/releases). Extraia o ZIP e execute o instalador x64.
+1. Baixe o ZIP em [Releases](https://github.com/brunocooper21/ZimPLAY/releases), extraia e execute o instalador x64.
 2. Abra o atalho **ZimPLAY**. Na primeira execução, clique em **Instalar dependências**.
 3. Escolha o destino, cole a URL e clique em **Gerar arquivo .zim**.
 4. Abra o ZIM no Kiwix. Leia o TXT de diagnóstico se o resultado estiver parcial.
@@ -29,11 +29,10 @@ Use o parâmetro `-Makensis 'C:\caminho\makensis.exe'` se necessário. O resulta
 ## Testes
 
 `teste.py` gera uma página local fictícia e um vídeo de teste. Valida o índice do ZIM, a mídia offline, o aviso de arquivos ausentes e a rejeição de entradas inválidas. Para executar o teste, use Python 3.11+ com as dependências declaradas e FFmpeg no PATH. O teste não usa páginas de terceiros.
+`teste_layout.py` verifica a ordem dos módulos e a exclusão de formulários sem acesso à rede.
 
 ## Licença e distribuição
 
-O código próprio do ZimPLAY é licenciado sob a [GNU General Public License, versão 3 ou posterior](LICENSE) (`GPL-3.0-or-later`).
+Código próprio sob a [GNU GPL versão 3 ou posterior](LICENSE) (`GPL-3.0-or-later`). O download oficial é gratuito. Terceiros podem cobrar por cópias desde que cumpram a GPL, incluindo preservar os avisos e disponibilizar o código-fonte correspondente na forma exigida pela licença.
 
-O download oficial é gratuito. É permitido redistribuir cópias e cobrar por elas, desde que sejam cumpridos os termos da GPL, incluindo preservar os avisos e disponibilizar o código-fonte correspondente na forma que a licença exige. Não é preciso comprar o programa para obtê-lo pelo canal oficial.
-
-A licença do programa não concede direitos sobre conteúdo arquivado de terceiros. Os componentes de terceiros mantêm as suas próprias licenças; veja [AVISOS-TERCEIROS.txt](AVISOS-TERCEIROS.txt) e [NSIS-COPYRIGHT.txt](NSIS-COPYRIGHT.txt).
+A licença do programa não concede direitos sobre conteúdo arquivado de terceiros. Consulte [AVISOS-TERCEIROS.txt](AVISOS-TERCEIROS.txt) e [NSIS-COPYRIGHT.txt](NSIS-COPYRIGHT.txt) para os termos dos componentes de terceiros.

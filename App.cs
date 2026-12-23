@@ -12,8 +12,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("ZimPLAY")]
 [assembly:System.Reflection.AssemblyProduct("ZimPLAY")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.1.0")]
-[assembly:System.Reflection.AssemblyVersion("1.2.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.2.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.2.0")]
 
 sealed class MainForm : Form
 {
@@ -36,7 +36,7 @@ sealed class MainForm : Form
     const string PythonCheck = "import sys; assert (3,11)<=sys.version_info[:2]<=(3,15) and sys.maxsize>2**32; import venv,ensurepip";
     public MainForm()
     {
-        Text="ZimPLAY 1.2.1"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 520);
+        Text="ZimPLAY 1.2.2"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 520);
         MinimumSize=new Size(700, 500); StartPosition=FormStartPosition.CenterScreen; BackColor=Color.FromArgb(245,248,247);
         AutoScaleMode=AutoScaleMode.Font;
         var container=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(22),ColumnCount=1,RowCount=10};
@@ -219,6 +219,6 @@ sealed class MainForm : Form
         }
         finally{Busy(false);}
     }
-    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"ZimPLAY 1.2.1",MessageBoxButtons.OK,icon);}
+    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"ZimPLAY 1.2.2",MessageBoxButtons.OK,icon);}
     [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new MainForm());}
 }

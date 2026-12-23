@@ -6,7 +6,7 @@ from collections import deque
 from urllib.parse import urlsplit,urldefrag,urljoin,quote,unquote
 from urllib.request import Request,HTTPRedirectHandler,build_opener
 from urllib.error import URLError
-from bs4 import BeautifulSoup,Comment
+from bs4 import BeautifulSoup,SoupStrainer
 from libzim.writer import Creator,Item,Hint,StringProvider,FileProvider
 from libzim.reader import Archive
 import openpyxl
@@ -71,20 +71,59 @@ def ids(txt):
     if '%' in x:x=unquote(x)
     return list(dict.fromkeys(PAT.findall(x)))
 def link(v):return 'https://www.youtube.com/watch?v='+v
+def form_url(url):
+    if not url:return False
+    p=urlsplit(url);host=(p.hostname or '').lower();path=unquote(p.path).lower()
+    if host in {'forms.gle','forms.office.com','forms.office365.com','forms.cloud.microsoft','form.jotform.com','submit.jotform.com','tally.so','form.typeform.com','www.surveymonkey.com'} or host.endswith('.typeform.com'):
+        return True
+    if host=='docs.google.com' and path.startswith('/forms/'):return True
+    if host=='www.google.com' and path=='/url':
+        from urllib.parse import parse_qs
+        embedded=parse_qs(p.query).get('q',[''])[0]
+        return (urlsplit(embedded).hostname or '').lower() in {'docs.google.com','forms.gle'} and ('/forms/' in embedded or 'forms.gle/' in embedded)
+    return False
+
+def page_content(text,page):
+    s=BeautifulSoup(text,'html.parser')
+    base=normalize(s.base.get('href',''),page) if s.base else page
+    title=s.title.get_text(' ',strip=True) if s.title else page
+    chrome='nav,[role=navigation],[role=banner],[role=search],header#atIdViewHeader'
+    nav=s.select(chrome)
+    nav_urls=[a['href'] for n in nav for a in n.select('a[href]') if not form_url(normalize(a['href'],base))]
+    root=s.select_one('main')
+    if root is None:
+        anchor=s.select_one('[role=main]')
+        # Google Sites marks the title inside the first section, not the whole article.
+        if s.select_one('header#atIdViewHeader') and anchor and anchor.find_parent('section'):
+            root=anchor.find_parent('section').parent
+        if root is None:root=anchor or s.body or s
+    omitted=0
+    for t in list(root.select(chrome+', [hidden], [aria-hidden=true], form, [role=form], iframe, a[href]')):
+        if not t.name or not t.parent:continue
+        url=source_of(t,base)
+        form=t.name=='form' or t.get('role')=='form' or ((t.name in {'iframe','a'}) and form_url(url))
+        if t.name=='iframe' and not form:
+            label=' '.join([t.get('aria-label',''),t.get('title','')])
+            form=bool(re.search(r'formul[aá]rio|google forms|microsoft forms',label,re.I))
+        if form:
+            omitted+=1
+            t.decompose()
+        elif t.name not in {'iframe','a'}:
+            t.decompose()
+    return root,base,title,omitted,nav_urls
+
 def info(txt,page,found):
-    soup=BeautifulSoup(txt,'html.parser')
-    title=soup.title.get_text(strip=True) if soup.title else page
-    for t in soup.select('[src],[href],[data-src],[data-url],[data-video-id]'):
-        for key in ['src','href','data-src','data-url','data-video-id']:
-            val=t.get(key,'')
-            for v in ([val] if key=='data-video-id' and re.fullmatch(ID,val) else ids(val)):
-                label=t.get('aria-label') or t.get('title') or t.get_text(' ',strip=True) or title
-                found.setdefault(v,{'titulo':label[:220],'paginas':[]})
-                if page not in found[v]['paginas']:found[v]['paginas'].append(page)
-    for v in ids(txt):
-        found.setdefault(v,{'titulo':title,'paginas':[]})
-        if page not in found[v]['paginas']:found[v]['paginas'].append(page)
-    return [t['href'] for t in soup.select('a[href]')]
+    root,base,title,_,nav_urls=page_content(txt,page)
+    for t in root.select('[src],[href],[data-src],[data-url],[data-video-id]'):
+        if not t.name:continue
+        # Only preserve supported passive media, never a URL found in a script or form.
+        v,src=identify(t,base)
+        if not v:continue
+        label=t.get('aria-label') or t.get('title') or t.get_text(' ',strip=True) or title
+        meta=found.setdefault(v,{'titulo':label[:220],'paginas':[]})
+        if src:meta['url']=src
+        if page not in meta['paginas']:meta['paginas'].append(page)
+    return [normalize(t['href'],base) for t in root.select('a[href]')]+[normalize(u,base) for u in nav_urls]
 class Entry(Item):
     def __init__(self,path,title,mime,data):
         super().__init__()
@@ -257,22 +296,37 @@ def identify(t,base):
         return 'filme_'+digest(u),u
     return None,None
 def direct(pages,found):
-    for u,text in pages.items():
-        soup=BeautifulSoup(text,'html.parser')
-        base=normalize(soup.base.get('href',''),u) if soup.base else u
-        for t in soup.select('video,a[href],iframe'):
-            v,src=identify(t,base)
-            if not v:continue
-            meta=found.setdefault(v,{'titulo':t.get('title') or t.get_text(' ',strip=True) or (soup.title.text if soup.title else v),'paginas':[]})
-            if src:meta['url']=src
-            if u not in meta['paginas']:meta['paginas'].append(u)
+    for u,text in pages.items():info(text,u,found)
+
+def navigation_order(pages,alias):
+    home=next(iter(pages))
+    menu_path=next((u for u in pages if urlsplit(u).path.rstrip('/').lower() in {'/modulos','/m%C3%B3dulos'.lower(),'/modules'}),None)
+    leading=menu_path or home
+    root,base,_,_,_=page_content(pages[leading],leading)
+    selected={}
+    for a in root.select('a[href]'):
+        link=normalize(a['href'],base);dest=alias.get(link,link)
+        if dest not in pages or dest in {home,menu_path}:continue
+        label=a.get_text(' ',strip=True) or a.get('aria-label','')
+        if label:selected.setdefault(dest,label)
+    # The entry URL stays the home; the visible module listing, not the crawl order, comes next.
+    ordered=list(dict.fromkeys([home]+([menu_path] if menu_path and menu_path!=home else [])+list(selected)+list(pages)))
+    media_pages={u:i for i,u in enumerate(ordered)}
+    return ordered,selected,media_pages
+
 def assemble(pages,alias,found,warnings):
     entries={}
+    ordered,labels,media_pages=navigation_order(pages,alias)
+    titles={}
+    for u,txt in pages.items():
+        # Keep only the title strings between pages; do not retain parsed DOMs in memory.
+        header=BeautifulSoup(txt,'html.parser',parse_only=SoupStrainer('title'))
+        titles[u]=header.title.get_text(' ',strip=True) if header.title else u
     names={u:('index.html' if not i else f'p{i}.html') for i,u in enumerate(pages)}
     names.update({u:names[real] for u,real in alias.items() if real in names})
     saved={}
     def asset(u):
-        if not u:return ''
+        if not u or form_url(u):return ''
         if u in saved:return saved[u]
         saved[u]=''
         try:
@@ -292,18 +346,17 @@ def assemble(pages,alias,found,warnings):
     for i,(u,txt) in enumerate(pages.items()):
         progress('recursos',i,len(pages),f'Página {i+1} de {len(pages)}')
         note('Preparando '+names[u])
-        s=BeautifulSoup(txt,'html.parser')
-        title=s.title.get_text(' ',strip=True) if s.title else u
-        base=normalize(s.base.get('href',''),u) if s.base else u
-        root=s.body or s
+        root,base,title,omitted,_=page_content(txt,u)
+        if omitted:note(f'{omitted} formulário(s) ou link(s) de formulário omitido(s) por opção de exportação.')
         for t in root.select('script,style,object,embed,template,link,meta,base,head,input,button,textarea,select,track,svg,math'):t.decompose()
-        for t in root.select('form,noscript'):t.unwrap()
+        for t in root.select('noscript'):t.unwrap()
         seen=set()
         for t in list(root.find_all(True)):
             if not t.name or not t.parent:continue
             url=source_of(t,base)
             v,_=identify(t,base)
             if v in found and t.name in ('iframe','video','a','div','img'):
+                if v in seen:t.decompose();continue
                 seen.add(v)
                 if t.name=='a' and t.get_text(strip=True):t.insert_before(t.get_text(' ',strip=True))
                 t.replace_with(insert_video(v));continue
@@ -313,8 +366,8 @@ def assemble(pages,alias,found,warnings):
                         table=sheet(fetch(sheeturl(url))[0])
                         t.replace_with(BeautifulSoup(table,'html.parser'));continue
                     except Exception as e:warnings.append(f'Planilha | {url} | {e}')
-                warnings.append('Quadro externo não capturado | '+url)
-                t.replace_with('Conteúdo externo indisponível offline.');continue
+                note('Quadro externo não compatível omitido por opção de exportação.')
+                t.decompose();continue
             if t.name=="source":t.decompose();continue
             if t.name in ("video","audio"):
                 warnings.append('Mídia indisponível | '+u);t.decompose();continue
@@ -335,15 +388,24 @@ def assemble(pages,alias,found,warnings):
         for v,d in found.items():
             if u in d['paginas'] and v not in seen:root.append(insert_video(v))
         head='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data:; script-src \'none\'; style-src \'self\' \'unsafe-inline\'; connect-src \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'; base-uri \'none\'"><title>'+esc(title)+'</title>'
-        style='<style>html,body{overflow:auto!important;height:auto!important}img{max-width:100%}.zim-video{width:100%!important;display:block!important;max-height:85vh;background:black;position:relative;z-index:1}.scroll{overflow:auto}td,th{padding:7px;border:1px solid #999}#zim-links{display:flex;gap:20px;padding:14px;background:#164736;font:16px sans-serif;position:relative;z-index:99999}#zim-links a{color:white}</style>'
-        body='<nav id="zim-links"><a href="index.html">Início</a><a href="sumario.html">Índice offline</a></nav>'+root.decode_contents()
-        entries[names[u]]=(title,'text/html',(head+style+'</head><body>'+body+'</body></html>').encode())
-    toc='<!doctype html><meta charset="utf-8"><title>Índice offline</title><main style="font:18px/1.7 system-ui;max-width:850px;margin:4% auto"><h1>Índice offline</h1><ol>'
-    for u in pages:toc+=f'<li><a href="{names[u]}">{esc(entries[names[u]][0])}</a></li>'
+        link_items=''.join(f'<li><a href="{names[p]}"'+(' aria-current="page"' if p==u else '')+'>'+esc(labels.get(p,titles[p]))+'</a></li>' for p in ordered[1:])
+        sidebar='<nav class="side" aria-label="Módulos"><strong>Navegação</strong><ul>'+link_items+'</ul></nav>'
+        top='<div class="top"><strong>'+esc(titles[ordered[0]])+'</strong><a href="index.html">Início</a><a href="sumario.html">Índice offline</a><span>Offline</span></div>'
+        cards=''
+        if u==ordered[0] and labels:
+            cards='<section class="modules"><h2>Módulos</h2><div class="cards">'+''.join(f'<a href="{names[p]}"><span>{n:02d}</span>{esc(label)}</a>' for n,(p,label) in enumerate(labels.items(),1))+'</div></section>'
+        body=top+'<div class="layout">'+sidebar+'<main class="content">'+root.decode_contents()+cards+'</main></div>'
+        entries[names[u]]=(title,'text/html',(head+OFFLINE_STYLE+'</head><body>'+body+'</body></html>').encode())
+    toc='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Índice offline</title>'+OFFLINE_STYLE+'<main class="content"><p><a href="index.html">Início</a></p><h1>Índice offline</h1><ol>'
+    for u in ordered:toc+=f'<li><a href="{names[u]}">{esc(labels.get(u,entries[names[u]][0]))}</a></li>'
     toc+='</ol><h2>Vídeos</h2>'
-    for v,d in found.items():toc+=f'<p><a href="{names[d["paginas"][0]]}">{esc(d["titulo"])}</a></p>'
-    entries['sumario.html']=('Índice offline','text/html',(toc+'</main>').encode())
+    for v,d in sorted(found.items(),key=lambda item:min((media_pages.get(p,len(pages)) for p in item[1]['paginas']),default=len(pages))):
+        p=next((p for p in ordered if p in d['paginas']),None)
+        if p:toc+=f'<p><a href="{names[p]}">{esc(d["titulo"])}</a></p>'
+    entries['sumario.html']=('Índice offline','text/html',(toc+'</main></html>').encode())
     return entries
+
+OFFLINE_STYLE='<style>\n*{box-sizing:border-box}body{margin:0;color:#203b31;background:#f6f8f5;font:17px/1.65 system-ui,sans-serif}\na{color:#216444}a:focus-visible{outline:3px solid #da9600;outline-offset:3px}\n.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:14px 28px;background:#183e32;color:#fff}\n.top strong{margin-right:auto;font-size:21px}.top a{color:#fff}.top span{color:#c9e7d4;font-size:15px}\n.layout{display:grid;grid-template-columns:minmax(175px,240px) minmax(0,1fr);min-height:90vh}\n.side{padding:20px 16px;background:#eaf2eb}.side ul{list-style:none;padding:0;margin:14px 0}.side li{margin:5px 0}.side a{display:block;padding:5px 9px;text-decoration:none}.side a:hover,.side [aria-current]{background:#dceadd;border-radius:5px}\n.content{width:100%;max-width:1120px;margin:0 auto;padding:26px clamp(16px,3vw,45px);overflow-wrap:anywhere;background:#fff}\n.content h1,.content h2{line-height:1.25;color:#1b4833}.content img{max-width:100%;height:auto}\n.zim-video{width:100%;display:block;max-height:78vh;background:#10251b;margin:12px 0 24px}.scroll{overflow:auto}td,th{padding:7px;border:1px solid #ceddd0}\n.modules{margin-top:26px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}\n.cards a{display:flex;gap:14px;align-items:center;border:1px solid #ccddcf;padding:13px;border-radius:9px;text-decoration:none;font-weight:650}.cards span{padding:5px 10px;border-radius:6px;background:#e5f0e7}\n@media(max-width:680px){.layout{grid-template-columns:1fr}.side ul{display:flex;flex-wrap:wrap;gap:4px 9px}.top{padding:12px 16px}}\n</style>'
 
 def pack(start,entries,movies,warnings):
     for v,f in movies.items():entries[v+'.webm']=(v,'video/webm',f)
@@ -434,6 +496,8 @@ def generate(start,host,work):
     progress('site',0,0,'Lendo páginas e localizando vídeos')
     pages,alias,found,warnings=crawl(start)
     direct(pages,found)
+    order,_,page_order=navigation_order(pages,alias)
+    found=dict(sorted(found.items(),key=lambda item:min((page_order.get(p,len(order)) for p in item[1]['paginas']),default=len(order))))
     Path('links.txt').write_text(''.join(meta.get('url',link(v))+'\n' for v,meta in found.items()),encoding='utf8')
     Path('mapa.json').write_text(json.dumps(found,ensure_ascii=False,indent=2),encoding='utf8')
     note(f'{len(pages)} páginas e {len(found)} vídeos detectados.')
