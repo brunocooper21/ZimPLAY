@@ -1,7 +1,8 @@
-SITE PARA ZIM | 1.2 | Edição pública | Windows 10/11 x64
+ZimPLAY | 1.2.1 | Edição pública | Windows 10/11 x64
 
-1. Extraia o ZIP, execute o instalador e abra o atalho Site para ZIM Público.
-   A edição é instalada separadamente da edição 1.1.
+1. Extraia o ZIP, execute o instalador e abra o atalho ZimPLAY.
+   Atualiza a edição genérica 1.2, preservando os arquivos ZIM. A edição 1.1 fica separada.
+   Projeto gratuito; licença GPL v3 ou posterior. Veja LICENSE.
 2. Clique em Instalar dependências, caso ainda não estejam instaladas.
    A primeira instalação precisa de internet. O Deno é opcional e recomendado
    para vídeos públicos do YouTube que você tenha autorização para arquivar.

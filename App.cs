@@ -10,10 +10,10 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly:System.Reflection.AssemblyTitle("Site para ZIM")]
-[assembly:System.Reflection.AssemblyProduct("Site para ZIM")]
-[assembly:System.Reflection.AssemblyFileVersion("1.2.0.0")]
-[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyTitle("ZimPLAY")]
+[assembly:System.Reflection.AssemblyProduct("ZimPLAY")]
+[assembly:System.Reflection.AssemblyFileVersion("1.2.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.1.0")]
 
 sealed class MainForm : Form
 {
@@ -36,14 +36,14 @@ sealed class MainForm : Form
     const string PythonCheck = "import sys; assert (3,11)<=sys.version_info[:2]<=(3,15) and sys.maxsize>2**32; import venv,ensurepip";
     public MainForm()
     {
-        Text="Site para ZIM 1.2 • Edição pública"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 520);
+        Text="ZimPLAY 1.2.1"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 520);
         MinimumSize=new Size(700, 500); StartPosition=FormStartPosition.CenterScreen; BackColor=Color.FromArgb(245,248,247);
         AutoScaleMode=AutoScaleMode.Font;
         var container=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(22),ColumnCount=1,RowCount=10};
         container.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         foreach(int h in new[]{47,22,34,26,37,46,26,30,24}) container.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
         container.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        var title=new Label{Text="Site para ZIM",Font=new Font("Segoe UI",22,FontStyle.Bold),Dock=DockStyle.Fill,ForeColor=Color.FromArgb(18,65,56)};
+        var title=new Label{Text="ZimPLAY",Font=new Font("Segoe UI",22,FontStyle.Bold),Dock=DockStyle.Fill,ForeColor=Color.FromArgb(18,65,56)};
         container.Controls.Add(title,0,0);
         container.Controls.Add(new Label{Text="Link do site público",Dock=DockStyle.Fill},0,1);
         url.Dock=DockStyle.Fill; container.Controls.Add(url,0,2);
@@ -69,7 +69,7 @@ sealed class MainForm : Form
         open.Click+=(a,b)=> { try { if(Directory.Exists(destination.Text)) Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),Arg(destination.Text)); else SetStatus("Escolha uma pasta existente."); } catch(Exception e){SetStatus(e.Message);} };
         install.Click+=async(a,b)=>await Start(true);
         run.Click+=async(a,b)=>await Start(false);
-        FormClosing+=(a,b)=> { if(busy){ b.Cancel=true; MessageBox.Show(this,"Aguarde a etapa em andamento terminar antes de fechar.","Site para ZIM"); } };
+        FormClosing+=(a,b)=> { if(busy){ b.Cancel=true; MessageBox.Show(this,"Aguarde a etapa em andamento terminar antes de fechar.","ZimPLAY"); } };
         Append("Use somente conteúdo público que você tenha autorização para arquivar. O arquivo final abre no Kiwix.");
     }
     static void ButtonStyle(Button b,string label,int width){b.Text=label;b.Width=width;b.Height=33;b.FlatStyle=FlatStyle.Flat;b.Margin=new Padding(3,2,8,1);}
@@ -219,6 +219,6 @@ sealed class MainForm : Form
         }
         finally{Busy(false);}
     }
-    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"Site para ZIM 1.2 • Edição pública",MessageBoxButtons.OK,icon);}
+    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"ZimPLAY 1.2.1",MessageBoxButtons.OK,icon);}
     [STAThread] static void Main(){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new MainForm());}
 }

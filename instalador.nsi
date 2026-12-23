@@ -1,22 +1,22 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Site para ZIM Público"
-OutFile "Instalar Site para ZIM 1.2 x64.exe"
+Name "ZimPLAY"
+OutFile "Instalar ZimPLAY 1.2.1 x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\SiteParaZIMPublico"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.2.0.0"
-VIAddVersionKey "ProductName" "Site para ZIM"
-VIAddVersionKey "FileDescription" "Instalador do Site para ZIM"
-VIAddVersionKey "FileVersion" "1.2"
+VIProductVersion "1.2.1.0"
+VIAddVersionKey "ProductName" "ZimPLAY"
+VIAddVersionKey "FileDescription" "Instalador do ZimPLAY"
+VIAddVersionKey "FileVersion" "1.2.1"
 VIAddVersionKey "LegalCopyright" "Distribuição de teste para uso autorizado"
 AllowSkipFiles off
 !define MUI_ICON "InternetOffline.ico"
 !define MUI_UNICON "InternetOffline.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\SiteParaZIM.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Abrir Site para ZIM"
+!define MUI_FINISHPAGE_RUN_TEXT "Abrir ZimPLAY"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -39,29 +39,33 @@ Function CheckPreviousInstallation
     Goto free_to_install
   file_busy:
     IfSilent end_install
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Não foi possível preparar a atualização. Se o Site para ZIM estiver aberto, deixe a tarefa terminar e feche a janela. Depois clique em Repetir. Se já estiver fechado, cancele para verificar o acesso à pasta." IDRETRY check_again
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Não foi possível preparar a atualização. Se o ZimPLAY estiver aberto, deixe a tarefa terminar e feche a janela. Depois clique em Repetir. Se já estiver fechado, cancele para verificar o acesso à pasta." IDRETRY check_again
   end_install:
     SetErrorLevel 1
     Abort
   free_to_install:
 FunctionEnd
 
-Section "Site para ZIM"
+Section "ZimPLAY"
   SetShellVarContext current
   Call CheckPreviousInstallation
   SetOutPath "$INSTDIR"
   File "SiteParaZIM.exe"
   File "motor.py"
   File "LEIA-ME.txt"
+  File "LICENSE"
   File "AVISOS-TERCEIROS.txt"
   File "NSIS-COPYRIGHT.txt"
-  CreateDirectory "$SMPROGRAMS\Site para ZIM Público"
-  CreateShortcut "$SMPROGRAMS\Site para ZIM Público\Site para ZIM Público.lnk" "$INSTDIR\SiteParaZIM.exe"
-  CreateShortcut "$DESKTOP\Site para ZIM Público.lnk" "$INSTDIR\SiteParaZIM.exe"
+  Delete "$DESKTOP\Site para ZIM Público.lnk"
+  Delete "$SMPROGRAMS\Site para ZIM Público\Site para ZIM Público.lnk"
+  RMDir "$SMPROGRAMS\Site para ZIM Público"
+  CreateDirectory "$SMPROGRAMS\ZimPLAY"
+  CreateShortcut "$SMPROGRAMS\ZimPLAY\ZimPLAY.lnk" "$INSTDIR\SiteParaZIM.exe"
+  CreateShortcut "$DESKTOP\ZimPLAY.lnk" "$INSTDIR\SiteParaZIM.exe"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayName" "Site para ZIM Público"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayName" "ZimPLAY"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayIcon" "$INSTDIR\SiteParaZIM.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayVersion" "1.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "DisplayVersion" "1.2.1"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "InstallLocation" "$INSTDIR"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPublico" "NoModify" 1
@@ -69,12 +73,13 @@ Section "Site para ZIM"
 SectionEnd
 Section "Uninstall"
   SetShellVarContext current
-  Delete "$DESKTOP\Site para ZIM Público.lnk"
-  Delete "$SMPROGRAMS\Site para ZIM Público\Site para ZIM Público.lnk"
-  RMDir "$SMPROGRAMS\Site para ZIM Público"
+  Delete "$DESKTOP\ZimPLAY.lnk"
+  Delete "$SMPROGRAMS\ZimPLAY\ZimPLAY.lnk"
+  RMDir "$SMPROGRAMS\ZimPLAY"
   Delete "$INSTDIR\SiteParaZIM.exe"
   Delete "$INSTDIR\motor.py"
   Delete "$INSTDIR\LEIA-ME.txt"
+  Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\AVISOS-TERCEIROS.txt"
   Delete "$INSTDIR\NSIS-COPYRIGHT.txt"
   Delete "$INSTDIR\Desinstalar.exe"

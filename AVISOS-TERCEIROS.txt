@@ -1,4 +1,4 @@
-Site para ZIM: avisos de componentes de terceiros
+ZimPLAY: avisos de componentes de terceiros
 
 O executável de instalação usa NSIS. Consulte o aviso do pacote NSIS e as
 licenças de seus componentes em NSIS-COPYRIGHT.txt e em
@@ -18,5 +18,5 @@ imageio-ffmpeg — BSD-2-Clause — https://github.com/imageio/imageio-ffmpeg
 FFmpeg — os termos dependem da compilação obtida — https://ffmpeg.org/legal.html
 yt-dlp — Unlicense para o código principal — https://github.com/yt-dlp/yt-dlp
 
-Site para ZIM é uma ferramenta independente. Não é um produto do Kiwix,
+ZimPLAY é uma ferramenta independente. Não é um produto do Kiwix,
 do YouTube, nem dos responsáveis pelos sites arquivados.
