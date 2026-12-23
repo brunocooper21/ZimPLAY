@@ -1,0 +1,8 @@
+ZimPLAY 1.3.6 - testes de laboratório
+PC + Celular: dois arquivos completos e distintos, um único download HTTP do vídeo comum, conteúdo de vídeo idêntico nos dois ZIM, dois relatórios e duas comparações.
+Cada ZIM contém HTML igual à geração individual correspondente. HTML do PC idêntico byte a byte à 1.3.3 na página de teste.
+Falha simulada durante a segunda captura: primeiro ZIM PC íntegro, preservado com relatório; cache disponível.
+Seleção simultânea incompatível de argumentos rejeitada. Leitura offline PC e quatro dimensões móveis aprovada.
+Regressões de Leve, Fiel, Pasta local, resolução, taxa de bits e diagnóstico aprovadas.
+Compilação C# x64 com avisos como erros e pacote NSIS conferido.
+Após a entrega, o autor confirmou que a geração funcionou no Windows. Reprodução em Kiwix Android real da versão 1.3.6 ainda não confirmada.

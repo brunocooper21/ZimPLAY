@@ -2,14 +2,14 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 Name "ZimPLAY Prévia"
-OutFile "Instalar ZimPLAY 1.3.3 Previa x64.exe"
+OutFile "Instalar ZimPLAY 1.3.6 Previa x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\SiteParaZIMPreview"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.3.3.0"
+VIProductVersion "1.3.6.0"
 VIAddVersionKey "ProductName" "ZimPLAY"
 VIAddVersionKey "FileDescription" "Instalador do ZimPLAY"
-VIAddVersionKey "FileVersion" "1.3.3"
+VIAddVersionKey "FileVersion" "1.3.6"
 VIAddVersionKey "LegalCopyright" "Distribuição de teste para uso autorizado"
 AllowSkipFiles off
 !define MUI_ICON "InternetOffline.ico"
@@ -64,7 +64,7 @@ Section "ZimPLAY"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayName" "ZimPLAY Prévia"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayIcon" "$INSTDIR\SiteParaZIM.exe"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayVersion" "1.3.3"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "DisplayVersion" "1.3.6"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "InstallLocation" "$INSTDIR"
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SiteParaZIMPreview" "NoModify" 1

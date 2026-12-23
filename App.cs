@@ -16,8 +16,8 @@ using Microsoft.Win32.SafeHandles;
 
 [assembly:System.Reflection.AssemblyTitle("ZimPLAY")]
 [assembly:System.Reflection.AssemblyProduct("ZimPLAY")]
-[assembly:System.Reflection.AssemblyFileVersion("1.3.3.0")]
-[assembly:System.Reflection.AssemblyVersion("1.3.3.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.3.6.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.6.0")]
 
 sealed class MainForm : Form
 {
@@ -26,7 +26,7 @@ sealed class MainForm : Form
     readonly Label status = new Label();
     readonly ProgressBar progress = new ProgressBar();
     readonly CheckBox deno = new CheckBox(), comparePreview = new CheckBox();
-    readonly ComboBox mode = new ComboBox();
+    readonly ComboBox mode = new ComboBox(), device = new ComboBox();
     readonly Label modeHelp = new Label(), sourceLabel = new Label();
     readonly ColumnStyle sourceBrowseColumn = new ColumnStyle(SizeType.Absolute,0);
     readonly string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -46,12 +46,12 @@ sealed class MainForm : Form
     const string PythonCheck = "import sys; assert (3,11)<=sys.version_info[:2]<=(3,15) and sys.maxsize>2**32; import venv,ensurepip";
     public MainForm()
     {
-        Text="ZimPLAY 1.3.3"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 584);
+        Text="ZimPLAY 1.3.6"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Font=new Font("Segoe UI",10); ClientSize=new Size(750, 620);
         MinimumSize=new Size(700, 550); StartPosition=FormStartPosition.CenterScreen; BackColor=Color.FromArgb(245,248,247);
         AutoScaleMode=AutoScaleMode.Font;
-        var container=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(22),ColumnCount=1,RowCount=12};
+        var container=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(22),ColumnCount=1,RowCount=13};
         container.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        foreach(int h in new[]{47,22,42,26,42,38,29,46,26,30,24}) container.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
+        foreach(int h in new[]{47,22,42,26,42,38,36,29,46,26,30,24}) container.RowStyles.Add(new RowStyle(SizeType.Absolute,h));
         container.RowStyles.Add(new RowStyle(SizeType.Percent,100));
         var title=new Label{Text="ZimPLAY",Font=new Font("Segoe UI",22,FontStyle.Bold),Dock=DockStyle.Fill,ForeColor=Color.FromArgb(18,65,56)};
         container.Controls.Add(title,0,0);
@@ -86,17 +86,27 @@ sealed class MainForm : Form
         modes.Controls.Add(comparePreview,2,0);
         modeHelp.Text="Leve: mantém o layout simplificado atual.";modeHelp.Dock=DockStyle.Fill;modeHelp.AutoEllipsis=true;
         mode.SelectedIndexChanged+=(a,b)=>{SetModeHelp();SetStatus(mode.SelectedIndex==2?"Escolha a pasta de origem e a pasta de destino.":"Escolha uma pasta e informe o link.");};
-        container.Controls.Add(modes,0,5);container.Controls.Add(modeHelp,0,6);
+        container.Controls.Add(modes,0,5);
+        var devices=new TableLayoutPanel{ColumnCount=3,Dock=DockStyle.Fill};
+        devices.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,60));
+        devices.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,239));
+        devices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        devices.Controls.Add(new Label{Text="Gerar",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft},0,0);
+        device.Items.AddRange(new object[]{"PC (original)","Celular (adaptado)","PC + Celular"});
+        device.DropDownStyle=ComboBoxStyle.DropDownList;device.Dock=DockStyle.Fill;device.SelectedIndex=0;device.AccessibleName="Gerar para PC ou celular";device.Enabled=false;
+        devices.Controls.Add(device,1,0);
+        devices.Controls.Add(new Label{Text="Leve e Pasta local: ambos os dispositivos",Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true},2,0);
+        container.Controls.Add(devices,0,6);container.Controls.Add(modeHelp,0,7);
         var actions=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Padding=new Padding(0,4,0,0)};
         ButtonStyle(install,"Instalar dependências",171); ButtonStyle(run,"Gerar arquivo .zim",153); ButtonStyle(open,"Abrir local",106); ButtonStyle(cancel,"Cancelar",101); cancel.Enabled=false;
         run.BackColor=Color.FromArgb(24,95,77);run.ForeColor=Color.White;run.FlatAppearance.BorderSize=0;
-        actions.Controls.Add(install);actions.Controls.Add(run);actions.Controls.Add(cancel);actions.Controls.Add(open);container.Controls.Add(actions,0,7);
+        actions.Controls.Add(install);actions.Controls.Add(run);actions.Controls.Add(cancel);actions.Controls.Add(open);container.Controls.Add(actions,0,8);
         deno.Text="Incluir Deno (recomendado para vídeos do YouTube)";deno.Checked=true;deno.Dock=DockStyle.Fill;
-        container.Controls.Add(deno,0,8);
-        progress.Dock=DockStyle.Fill;progress.Margin=new Padding(4,6,4,6);container.Controls.Add(progress,0,9);
-        status.Text="Escolha uma pasta e informe o link.";status.Dock=DockStyle.Fill;status.AutoEllipsis=true;container.Controls.Add(status,0,10);
+        container.Controls.Add(deno,0,9);
+        progress.Dock=DockStyle.Fill;progress.Margin=new Padding(4,6,4,6);container.Controls.Add(progress,0,10);
+        status.Text="Escolha uma pasta e informe o link.";status.Dock=DockStyle.Fill;status.AutoEllipsis=true;container.Controls.Add(status,0,11);
         log.Multiline=true;log.ReadOnly=true;log.WordWrap=true;log.ScrollBars=ScrollBars.Vertical;log.Dock=DockStyle.Fill;
-        log.BackColor=Color.White;container.Controls.Add(log,0,11);Controls.Add(container);
+        log.BackColor=Color.White;container.Controls.Add(log,0,12);Controls.Add(container);
         try { if(File.Exists(Settings)) destination.Text=File.ReadAllText(Settings,Encoding.UTF8).Trim(); } catch(IOException){}
         if(String.IsNullOrWhiteSpace(destination.Text)) destination.Text=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         destination.TextChanged+=(a,b)=>lastOutputDirectory=null;
@@ -145,7 +155,7 @@ sealed class MainForm : Form
     }
     void SetModeHelp(){
         bool faithful=mode.SelectedIndex==1, folder=mode.SelectedIndex==2;
-        comparePreview.Enabled=faithful&&!busy;
+        comparePreview.Enabled=faithful&&!busy;device.Enabled=faithful&&!busy;
         deno.Enabled=!folder&&!busy;
         sourceLabel.Text=folder?"Pasta local de origem":"Link do site público";
         sourceBrowseColumn.Width=folder?110:0;
@@ -331,18 +341,20 @@ sealed class MainForm : Form
             catch(ArgumentException){}
         }return false;
     }
-    void Engine(string address,string origin,string path,bool faithful,bool preview,CancellationToken cancellation)
+    void Engine(string address,string origin,string path,bool faithful,bool preview,bool mobile,bool both,CancellationToken cancellation)
     {
         Stage("Verificando dependências…");
         if(!TryProbe(EnvPython,Imports,cancellation:cancellation))throw new InvalidOperationException("Clique em Instalar dependências antes de gerar.");
         var token="__ZIM_"+Guid.NewGuid().ToString("N")+"__";
-        string result=null;bool isPartial=false;
+        var results=new List<string>();bool isPartial=false;
         if(faithful && !TryProbe(EnvPython,BrowserImport,cancellation:cancellation))
             throw new InvalidOperationException("Selecione Fiel ao original e clique em Instalar dependências antes de gerar neste modo.");
         var args=new List<string>{"-I","-u",Path.Combine(app,"motor.py"),"--dest",path};
         if(origin!=null){args.Add("--source-folder");args.Add(origin);}
         else{args.Add("--url");args.Add(address);}
         if(faithful)args.Add("--faithful");
+        if(faithful && mobile)args.Add("--mobile");
+        if(faithful && both)args.Add("--both");
         if(faithful && preview)args.Add("--compare-preview");
         int code=ProcessRun(EnvPython,args,line=>{
             if(!line.StartsWith(token,StringComparison.Ordinal)){Line(line);return;}
@@ -350,24 +362,30 @@ sealed class MainForm : Form
                 var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(line.Substring(token.Length));
                 string stage=(string)d["stage"],detail=(string)d["detail"];int done=(int)d["done"],total=(int)d["total"];
                 string label=stage=="site"?"Leitura do site":stage=="recursos"?"Download de recursos":stage=="media"?"Download e conversão":stage=="montagem"?"Montagem do ZIM":"Verificação";
-                if(stage=="concluido"||stage=="parcial"){result=detail;isPartial=stage=="parcial";}
+                if(stage=="concluido"||stage=="parcial"){
+                    string result=Path.GetFullPath(detail);
+                    if(File.Exists(result) && String.Equals(CanonicalDir(Path.GetDirectoryName(result)),CanonicalDir(path),StringComparison.OrdinalIgnoreCase) && !results.Contains(result,StringComparer.OrdinalIgnoreCase)){
+                        results.Add(result);isPartial|=stage=="parcial";
+                        Line("Arquivo verificado: "+result);
+                    }
+                }
                 else Ui(()=>{if(!cancellation.IsCancellationRequested)ShowProgress(label+"  |  "+detail,done,total);});
             }catch(Exception){Line("Aviso: indicador de etapa não pôde ser lido.");}
         },token,cancellation:cancellation);
         if(code!=0)throw new InvalidOperationException("A geração não terminou. Veja os detalhes no histórico e na pasta de diagnóstico indicada.");
-        if(result==null || !File.Exists(result) || !String.Equals(CanonicalDir(Path.GetDirectoryName(Path.GetFullPath(result))),CanonicalDir(path),StringComparison.OrdinalIgnoreCase))
+        if(results.Count!=(both?2:1) || results.Any(r=>!File.Exists(r)))
         {
             cancellation.ThrowIfCancellationRequested();
             throw new InvalidOperationException("Não foi possível confirmar o arquivo na pasta escolhida. Confira o histórico.");
         }
-        output=result;lastOutputDirectory=Path.GetDirectoryName(result);partial=isPartial;completed=true;
+        output=String.Join(Environment.NewLine,results);lastOutputDirectory=Path.GetDirectoryName(results[0]);partial=isPartial;completed=true;
     }
     static string CanonicalDir(string path){return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);}
     async Task Start(bool setup)
     {
         if(busy)return;
         string path=destination.Text.Trim(),address=url.Text.Trim(),origin=null;
-        bool folder=mode.SelectedIndex==2,includeDeno=deno.Checked && !folder,faithful=mode.SelectedIndex==1,preview=comparePreview.Checked;
+        bool folder=mode.SelectedIndex==2,includeDeno=deno.Checked && !folder,faithful=mode.SelectedIndex==1,preview=comparePreview.Checked,mobile=faithful && device.SelectedIndex==1,both=faithful && device.SelectedIndex==2;
         if(!setup){
             if(!Directory.Exists(path)){SetStatus("Escolha uma pasta de destino existente.");return;}
             if(folder){
@@ -394,7 +412,7 @@ sealed class MainForm : Form
             else {
                 try{Directory.CreateDirectory(Path.GetDirectoryName(Settings));File.WriteAllText(Settings,path,Encoding.UTF8);}catch(IOException){}
                 var cancellation=generation.Token;
-                await Task.Run(()=>Engine(address,origin,path,faithful,preview,cancellation));
+                await Task.Run(()=>Engine(address,origin,path,faithful,preview,mobile,both,cancellation));
             }
             if(setup){
                 bool denoPending=includeDeno&&!File.Exists(Deno)&&!HasDenoOnPath();
@@ -402,9 +420,9 @@ sealed class MainForm : Form
                 ShowProgress(message,1,1);
                 Outcome(message,denoPending?MessageBoxIcon.Warning:MessageBoxIcon.Information);
             }else if(completed){
-                string result=partial?"ZIM parcial. Confira o relatório antes de usá-lo.":"ZIM gerado e verificado.";
+                string result=partial?"Há ZIM parcial. Confira os relatórios.":both?"Dois arquivos ZIM gerados e verificados.":"ZIM gerado e verificado.";
                 ShowProgress(result,1,1);Append("Salvo em: "+output);
-                Outcome(result+"\n\nArquivo: "+output,partial?MessageBoxIcon.Warning:MessageBoxIcon.Information);
+                Outcome(result+"\n\n"+(both?"Arquivos: ":"Arquivo: ")+output,partial?MessageBoxIcon.Warning:MessageBoxIcon.Information);
             }
         }catch(OperationCanceledException){
             progress.Style=ProgressBarStyle.Continuous;progress.Value=0;
@@ -413,14 +431,14 @@ sealed class MainForm : Form
             Append("Use o mesmo link e pasta se quiser gerar novamente.");
         }catch(Exception e){
             progress.Style=ProgressBarStyle.Continuous;progress.Value=0;SetStatus("Não concluído. Confira os detalhes.");Append(e.Message);
-            Outcome(setup?"As dependências não ficaram prontas. Confira o histórico.":"Não foi possível concluir o ZIM. Confira o histórico.",MessageBoxIcon.Warning);
+            Outcome(setup?"As dependências não ficaram prontas. Confira o histórico.":both?"Não foi possível concluir os dois ZIM. Arquivos já verificados foram preservados. Confira o histórico.":"Não foi possível concluir o ZIM. Confira o histórico.",MessageBoxIcon.Warning);
         }
         finally{
             if(generation!=null){generation.Dispose();generation=null;}
             Busy(false);
         }
     }
-    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"ZimPLAY 1.3.3",MessageBoxButtons.OK,icon);}
+    void Outcome(string text,MessageBoxIcon icon){MessageBox.Show(this,text,"ZimPLAY 1.3.6",MessageBoxButtons.OK,icon);}
     [STAThread] static int Main(string[] args){
         if(args.Length!=0 && args[0]==JobWorker)return WorkerMain(args);
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new MainForm());return 0;

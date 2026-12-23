@@ -168,8 +168,10 @@ ICON=base64.b64decode(b'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAIAAADYYG7QAAABBklEQVR4
 import tempfile,zipfile,mimetypes
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
 PROGRESS_TOKEN = os.environ.get('ZIM_PROGRESS_TOKEN', '')
+PROGRESS_PREFIX = ''
 def progress(stage, done=0, total=0, detail=''):
     if PROGRESS_TOKEN:
+        if stage not in ('concluido','parcial'):detail=PROGRESS_PREFIX+detail
         print(PROGRESS_TOKEN+json.dumps(dict(stage=stage,done=done,total=total,detail=detail),ensure_ascii=False),flush=True)
 FF=shutil.which('ffmpeg')
 if not FF:
@@ -309,7 +311,7 @@ def valid_local_conversion(path,dimensions,duration,has_audio):
     vc,ac,actual=probe(path)
     return vc=='vp8' and ac==('opus' if has_audio else '') and abs(duration-actual)<=max(1,duration*.001) and local_geometry(path)==dimensions
 
-def download(found):
+def download(found,reuse=None):
     avail={}
     local=locate(found)
     missing=[]
@@ -319,7 +321,13 @@ def download(found):
         source=meta.get('url',link(v))
         try:
             space()
-            avail[v]=convert(v,source,local)
+            cached=reuse.get((v,source)) if reuse is not None else None
+            if cached is not None and cached.is_file():
+                avail[v]=cached
+                note('Reaproveitando vídeo já verificado para a outra versão.')
+            else:
+                avail[v]=convert(v,source,local)
+                if reuse is not None:reuse[(v,source)]=avail[v]
             note(f'{v} pronto | {avail[v].stat().st_size/MiB:.1f} MB')
         except URLError as error:
             note('Pendente: '+v+' | '+str(error))
@@ -471,12 +479,12 @@ def sibling_module(name):
     spec.loader.exec_module(module)
     return module
 
-def pack(start,entries,movies,warnings,faithful=False,folder=False):
+def pack(start,entries,movies,warnings,faithful=False,folder=False,mobile=False):
     for v,f in movies.items():entries[v+'.webm']=(v,'video/webm',f)
     host='Pasta local' if folder else urlsplit(start).hostname
     title=entries['index.html'][0][:85] or host
     stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:5]
-    target=DEST/((re.sub(r'[^\w.-]','_',title if folder else host)[:55] or 'Pasta')+('_Pasta' if folder else '_WebM')+('_parcial' if warnings else '')+'_'+stamp+'.zim')
+    target=DEST/((re.sub(r'[^\w.-]','_',title if folder else host)[:55] or 'Pasta')+('_Pasta' if folder else '_Celular_WebM' if mobile else '_WebM')+('_parcial' if warnings else '')+'_'+stamp+'.zim')
     partial=tmp/'montagem.tmp'
     if partial.is_file():partial.unlink()
     size=sum(f.stat().st_size if isinstance(f,Path) else len(f) for _,_,f in entries.values())
@@ -524,11 +532,15 @@ def main():
     source.add_argument('--source-folder',type=Path)
     parser.add_argument('--dest',required=True,type=Path)
     parser.add_argument('--faithful',action='store_true')
+    device=parser.add_mutually_exclusive_group()
+    device.add_argument('--mobile',action='store_true',help='Captura Fiel para celular')
+    device.add_argument('--both',action='store_true',help='Gera PC e celular em sequência')
     parser.add_argument('--compare-preview',action='store_true')
     parser.add_argument('--pages',type=int,default=50,choices=range(1,101),metavar='1-100')
     parser.add_argument('--exemplo-sem-video',action='store_true',help=argparse.SUPPRESS)
     parser.add_argument('--exemplo-pagina',action='append',default=[],help=argparse.SUPPRESS)
     args=parser.parse_args()
+    if (args.mobile or args.both) and (not args.faithful or args.source_folder):parser.error("--mobile e --both requerem --faithful com URL")
     if args.source_folder:
         args.source_folder=args.source_folder.resolve(strict=True)
         if not args.source_folder.is_dir():raise ValueError('Selecione uma pasta de origem existente.')
@@ -563,7 +575,7 @@ def main():
         return generate(start,host,work,args)
 
 def generate(start,host,work,args):
-    global tmp
+    global tmp, PROGRESS_PREFIX
     os.chdir(work)
     Path('videos').mkdir(exist_ok=True)
     marker=Path('retomar_v3.txt')
@@ -583,11 +595,28 @@ def generate(start,host,work,args):
         for w in warnings:note('Aviso: '+w)
         dest=pack(start,entries,movies,warnings,faithful=True,folder=True)
         return finish(dest,warnings,marker,work)
+    if args.both:
+        reuse={}
+        paths=[]
+        try:
+            for i,mobile in enumerate((False,True),1):
+                args.mobile=mobile
+                PROGRESS_PREFIX=f'{i}/2 {"Celular" if mobile else "PC"} | '
+                if i==2:startlog()
+                note(PROGRESS_PREFIX+'Gerando arquivo')
+                progress('site',0,0,'Lendo páginas e localizando vídeos')
+                paths.append(generate_site(start,work,marker,args,cleanup=mobile,reuse=reuse))
+            return tuple(paths)
+        finally:PROGRESS_PREFIX=''
+    return generate_site(start,work,marker,args)
+
+def generate_site(start,work,marker,args,cleanup=True,reuse=None):
+    clips={}
     if args.faithful:
         fiel=sibling_module('fiel')
         seeds=tuple(normalize(u,start) for u in args.exemplo_pagina)
         entries,found,warnings,clips=fiel.collect(start,tmp,sys.modules[__name__],args.pages,
-             compare=args.compare_preview,demo=args.exemplo_sem_video,seeds=seeds)
+             compare=args.compare_preview,demo=args.exemplo_sem_video,seeds=seeds,mobile=args.mobile)
         note(f'{sum(k.endswith(".html") for k in entries)-1} páginas em modo Fiel e {len(found)} vídeos para empacotar.')
     else:
         pages,alias,found,warnings=crawl(start)
@@ -601,20 +630,20 @@ def generate(start,host,work,args):
     Path('mapa.json').write_text(json.dumps(found,ensure_ascii=False,indent=2),encoding='utf8')
     for w in warnings:note('Aviso: '+w)
     progress('media',0,len(found),'Baixando e convertendo os vídeos disponíveis')
-    movies=download(found)
+    movies=download(found,reuse=reuse)
     progress('montagem',0,0,'Montando o ZIM e gerando o índice')
-    dest=pack(start,entries,movies,warnings,faithful=args.faithful)
+    dest=pack(start,entries,movies,warnings,faithful=args.faithful,mobile=args.mobile)
     if clips:
         progress('verificacao',0,0,'Preparando imagens de comparação do ZIM')
-        try:fiel.compare(dest,clips,sys.modules[__name__])
+        try:fiel.compare(dest,clips,sys.modules[__name__],mobile=args.mobile)
         except Exception as e:note('ZIM preservado. Não foi possível salvar toda a prévia: '+str(e).splitlines()[0])
-    return finish(dest,warnings,marker,work)
+    return finish(dest,warnings,marker,work,cleanup=cleanup)
 
-def finish(dest,warnings,marker,work):
+def finish(dest,warnings,marker,work,cleanup=True):
     note('ZIM parcial. Confira os avisos no relatório.' if warnings else 'ZIM gerado e verificado.')
     try:
         shutil.copyfile(LOG,dest.with_suffix('.txt'))
-        if tmp.resolve().parent==work.resolve() and not tmp.is_symlink():
+        if cleanup and tmp.resolve().parent==work.resolve() and not tmp.is_symlink():
             shutil.rmtree(tmp)
             marker.unlink()
     except OSError as e:print('ZIM preservado. Aviso de limpeza ou relatório:',e)

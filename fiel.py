@@ -19,6 +19,20 @@ FORM_WORD = re.compile(r'\bformul[aá]rios?\b|google forms|microsoft forms',re.I
 ASSET_MAX=12*1024*1024
 TOTAL_MAX=96*1024*1024
 VIEWPORT={'width':1366,'height':900}
+MOBILE_VIEWPORT={'width':390,'height':844}
+MOBILE_STYLE="""
+html, body { width:auto !important; min-width:0 !important; max-width:100% !important; }
+:where(main, article, section, aside, header, footer, nav, div, figure, p, ul, ol) {
+  box-sizing:border-box !important; min-width:0 !important; max-width:100% !important;
+  overflow-wrap:anywhere;
+}
+[data-zim-mobile-stack] { grid-template-columns:minmax(0,1fr) !important; }
+[data-zim-mobile-wrap] { flex-wrap:wrap !important; }
+:where(img,video,svg,canvas) { max-width:100% !important; height:auto !important; }
+video { min-height:0 !important; object-fit:contain !important; }
+table { display:block !important; max-width:100% !important; overflow-x:auto !important; }
+pre { max-width:100% !important; overflow-x:auto !important; }
+"""
 CSP="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self'; form-action 'none'; base-uri 'none'"
 BLOCK_ONLINE = {"xhr","fetch","websocket","eventsource","media","manifest","object","ping","other"}
 
@@ -54,7 +68,7 @@ def css_refs(value,base,normalize,assets):
     # Files (including CSS) are all siblings, so relative links can share the same map.
     return CSS_IMPORT.sub(imp,CSS_URL.sub(ref,value))
 
-def render(bs, url, names, assets, movie_ids, m, show_demo=False):
+def render(bs, url, names, assets, movie_ids, m, show_demo=False,mobile=False):
     from bs4 import BeautifulSoup
     base=m.normalize(bs.base.get('href',''),url) if bs.base else url
     if not base:base=url
@@ -96,6 +110,8 @@ def render(bs, url, names, assets, movie_ids, m, show_demo=False):
             continue
         if name in ('script','noscript','base','template','input','textarea','select','track','source') or (name=='meta' and t.get('http-equiv')):
             t.decompose(); continue
+        if mobile and name=='meta':
+            t.decompose();continue
         if name=='link':
             if 'stylesheet' not in t.get('rel',[]) or u not in assets:
                 t.decompose();continue
@@ -109,6 +125,9 @@ def render(bs, url, names, assets, movie_ids, m, show_demo=False):
         attrs={}
         for k in ('id','class','style','lang','dir','role','title','alt','width','height','colspan','rowspan','scope','open','start','hidden','aria-label','aria-hidden','aria-current','tabindex','viewbox','d','fill','stroke','stroke-width','xmlns','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','points','transform','preserveaspectratio'):
             if k in t.attrs:attrs[k]=t[k]
+        if mobile:
+            for k in ('data-zim-mobile-stack','data-zim-mobile-wrap'):
+                if k in t.attrs:attrs[k]=''
         if 'style' in attrs:attrs['style']=css_refs(attrs['style'],base,m.normalize,assets)
         if name=='img':
             raw=t.get('data-zim-current') or t.get('src','')
@@ -134,6 +153,9 @@ def render(bs, url, names, assets, movie_ids, m, show_demo=False):
         (bs.html or bs).append(bs.new_tag('body'))
     bs.head.insert(0,bs.new_tag('meta',attrs={'charset':'utf-8'}))
     bs.head.insert(1,bs.new_tag('meta',attrs={'http-equiv':'Content-Security-Policy','content':CSP}))
+    if mobile:
+        bs.head.insert(2,bs.new_tag('meta',attrs={'name':'viewport','content':'width=device-width, initial-scale=1'}))
+        style=bs.new_tag('style');style.string=MOBILE_STYLE;bs.head.append(style)
     for v in sorted(movie_ids-players):bs.body.append(player(v))
     footer=bs.new_tag('p',attrs={'style':'clear:both;padding:12px;text-align:center'})
     link=bs.new_tag('a',attrs={'href':'sumario.html'})
@@ -149,13 +171,13 @@ def playwright_api():
     except ImportError as e:
         raise RuntimeError('Modo Fiel não instalado. Selecione Fiel e clique em Instalar dependências.') from e
 
-def collect(start, work, m, limit, compare=False, demo=False, seeds=()):
+def collect(start, work, m, limit, compare=False, demo=False, seeds=(),mobile=False):
     from bs4 import BeautifulSoup
     pages={}; alias={}; found={}; warnings=[]; assets={}; responses={}; clips={}
     sync_playwright=playwright_api()
     with sync_playwright() as pw:
         browser=browser_start(pw, network=True)
-        ctx=browser.new_context(viewport=VIEWPORT,device_scale_factor=1,service_workers='block',accept_downloads=False)
+        ctx=browser.new_context(viewport=MOBILE_VIEWPORT if mobile else VIEWPORT,device_scale_factor=1,service_workers='block',accept_downloads=False)
         page=ctx.new_page()
         root=urlsplit(start).netloc
         def handle(route):
@@ -245,6 +267,16 @@ def collect(start, work, m, limit, compare=False, demo=False, seeds=()):
                     else e.remove();
                   }
                 }""")
+                if mobile:
+                    page.evaluate("""() => {
+                      for (const e of document.querySelectorAll('main,article,section,aside,header,footer,nav,div,figure')) {
+                        const style=getComputedStyle(e),box=e.getBoundingClientRect();
+                        if(e.scrollWidth>e.clientWidth+4 || box.width>innerWidth+4) {
+                          if(style.display.includes('grid')) e.setAttribute('data-zim-mobile-stack','');
+                          if(style.display.includes('flex')) e.setAttribute('data-zim-mobile-wrap','');
+                        }
+                      }
+                    }""")
                 txt=page.content()
                 if len(txt)>6_000_000 or len(txt)+sum(map(len,pages.values()))>35_000_000:
                     raise ValueError('Limite de conteúdo HTML atingido.')
@@ -296,11 +328,13 @@ def collect(start, work, m, limit, compare=False, demo=False, seeds=()):
         bs=BeautifulSoup(txt,'html.parser')
         title=bs.title.get_text(' ',strip=True) if bs.title else u
         movies={v for v,d in found.items() if u in d['paginas']} if not demo else set()
-        data,omitted=render(bs,u,names,refs,movies,m,demo)
+        data,omitted=render(bs,u,names,refs,movies,m,demo,mobile=mobile)
         entries[names[u]]=(title,'text/html',data)
         toc.append(f'<li><a href="{names[u]}">{html.escape(title)}</a></li>')
         if omitted:m.note(f'{omitted} formulário(s) ou link(s) de formulário excluído(s).')
     entries['sumario.html']=('Índice offline','text/html',('<!doctype html><meta charset="utf-8"><title>Índice offline</title><h1>Índice offline</h1><ol>'+''.join(toc)+'</ol>').encode())
+    if mobile:
+        entries['sumario.html']=('Índice offline','text/html',('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Índice offline</title><style>body{margin:16px;font:17px/1.5 system-ui;overflow-wrap:anywhere}li{margin:8px 0}</style><h1>Índice offline</h1><ol>'+''.join(toc)+'</ol>').encode())
     if demo: warnings.append('Prévia de layout: vídeos não estão incluídos.')
     return entries,found if not demo else {},warnings,{names[u]:f for u,f in clips.items()}
 
@@ -315,7 +349,7 @@ def verify_official(zim,m):
         raise ValueError('zimcheck falhou: '+msg[-650:])
     m.note('zimcheck oficial: integridade aprovada.')
 
-def compare(zim,clips,m):
+def compare(zim,clips,m,mobile=False):
     if not clips:return []
     archive=m.Archive(zim)
     base='https://zimplay.invalid/'
@@ -329,7 +363,7 @@ def compare(zim,clips,m):
     out=[]
     with playwright_api()() as pw:
         browser=browser_start(pw)
-        ctx=browser.new_context(viewport=VIEWPORT,device_scale_factor=1,java_script_enabled=False,service_workers='block')
+        ctx=browser.new_context(viewport=MOBILE_VIEWPORT if mobile else VIEWPORT,device_scale_factor=1,java_script_enabled=False,service_workers='block')
         ctx.route('**/*',offline)
         page=ctx.new_page()
         for i,(name,original) in enumerate(clips.items(),1):
