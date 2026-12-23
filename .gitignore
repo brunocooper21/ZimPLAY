@@ -1,0 +1,15 @@
+*.exe
+*.msi
+*.zip
+*.zim
+*.webm
+*.mp4
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.SiteParaZIM/
+build/
+dist/
+.env
+.env.*

@@ -1,0 +1,22 @@
+Site para ZIM: avisos de componentes de terceiros
+
+O executável de instalação usa NSIS. Consulte o aviso do pacote NSIS e as
+licenças de seus componentes em NSIS-COPYRIGHT.txt e em
+https://nsis.sourceforge.io/License
+
+Os itens abaixo não são incluídos no instalador: são instalados à parte
+pelo Windows ou obtidos ao clicar em "Instalar dependências". Cada um
+mantém os seus termos, incluindo componentes incluídos nos próprios pacotes.
+
+Python — https://www.python.org/ — https://docs.python.org/3/license.html
+Deno — https://github.com/denoland/deno
+libzim (Python bindings) — GPL-3.0-or-later — https://github.com/openzim/python-libzim
+beautifulsoup4 — MIT — https://pypi.org/project/beautifulsoup4/
+openpyxl — MIT — https://pypi.org/project/openpyxl/
+defusedxml — PSFL — https://pypi.org/project/defusedxml/
+imageio-ffmpeg — BSD-2-Clause — https://github.com/imageio/imageio-ffmpeg
+FFmpeg — os termos dependem da compilação obtida — https://ffmpeg.org/legal.html
+yt-dlp — Unlicense para o código principal — https://github.com/yt-dlp/yt-dlp
+
+Site para ZIM é uma ferramenta independente. Não é um produto do Kiwix,
+do YouTube, nem dos responsáveis pelos sites arquivados.

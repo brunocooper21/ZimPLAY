@@ -1,0 +1,20 @@
+SITE PARA ZIM | 1.2 | Edição pública | Windows 10/11 x64
+
+1. Extraia o ZIP, execute o instalador e abra o atalho Site para ZIM Público.
+   A edição é instalada separadamente da edição 1.1.
+2. Clique em Instalar dependências, caso ainda não estejam instaladas.
+   A primeira instalação precisa de internet. O Deno é opcional e recomendado
+   para vídeos públicos do YouTube que você tenha autorização para arquivar.
+3. Selecione o local do arquivo, cole a URL e clique em Gerar arquivo .zim.
+4. Abra o resultado no Kiwix. Não precisa de internet para a leitura do arquivo.
+
+O instalador não inclui páginas, apresentações ou vídeos de sites. A edição
+captura apenas o que encontrar a partir do link escolhido. O arquivo tem um
+layout simples; não reproduz scripts nem o estilo original dos sites.
+Alguns recursos podem ficar ausentes. Leia o relatório junto do ZIM. Se um
+vídeo não for obtido, o programa avisa em vez de apresentar um ZIM completo.
+Se repetir com a mesma URL e pasta, o programa reaproveita o progresso local.
+A desinstalação não remove os arquivos .zim, os relatórios nem as dependências.
+
+Use somente conteúdo público que você tenha autorização para arquivar.
+Não cole URLs com senha, token ou dados privados. URLs podem aparecer nos logs.
